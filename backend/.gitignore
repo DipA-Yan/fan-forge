@@ -1,0 +1,39 @@
+# Node modules
+node_modules/
+
+# Production build
+dist/
+dist-app/
+
+# Environment variables (SECURITY CRITICAL)
+.env
+.env.test
+.env.staging
+.env.production
+# .env.example (Do NOT ignore this if you create one!)
+
+# Prisma specific
+prisma/client/
+# prisma/migrations/ (Usually NOT ignored to track DB changes, but you can ignore SQL files if needed)
+
+# Logging
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Serverless
+.serverless/
+
+# OS/IDE
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Temporary uploads
+uploads/
+tmp/
+temp/

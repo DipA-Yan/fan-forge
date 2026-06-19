@@ -1,0 +1,168 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String          @id @default(uuid())
+  username          String          @unique
+  email             String          @unique
+  password          String
+  bio               String?
+  profileImage      String?
+  bannerImage       String?
+  isCreator         Boolean         @default(false)
+  isAdmin           Boolean         @default(false)
+  isVerified        Boolean         @default(false)
+  subscriptionPrice Float?
+  isActivityPublic  Boolean         @default(true)
+  stripeCustomerId  String?
+  stripeAccountId   String?
+  createdAt         DateTime        @default(now())
+
+  posts            Post[]
+  likes            Like[]
+  tips             Tip[]           @relation("TipSender")
+  receivedTips     Tip[]           @relation("TipReceiver")
+  subscriptions    Subscription[]  @relation("Subscriber")
+  subscribers      Subscription[]  @relation("Creator")
+  notifications    Notification[]
+  reports          Report[]        @relation("Reporter")
+  creatorCategories CreatorCategory[]
+  payments          Payment[]
+
+  @@index([isCreator])
+}
+
+model Post {
+  id         String    @id @default(uuid())
+  creatorId  String
+  creator    User      @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  caption    String?
+  mediaUrl   String?
+  mediaType  String?   // "image" | "video" | "text"
+  isLocked   Boolean   @default(false)
+  price      Float?    // pay-per-view price
+  visibility String    @default("public") // "public" | "subscribers" | "paid"
+  createdAt  DateTime  @default(now())
+
+  likes    Like[]
+  tips     Tip[]
+
+  @@index([creatorId])
+  @@index([createdAt])
+  @@index([visibility])
+}
+
+model Subscription {
+  id                   String    @id @default(uuid())
+  subscriberId         String
+  creatorId            String
+  subscriber           User      @relation("Subscriber", fields: [subscriberId], references: [id], onDelete: Cascade)
+  creator              User      @relation("Creator", fields: [creatorId], references: [id], onDelete: Cascade)
+  status               String    @default("active") // "active" | "cancelled" | "expired"
+  startDate            DateTime  @default(now())
+  endDate              DateTime?
+  stripeSubscriptionId String?   @unique
+
+  @@index([subscriberId, status])
+  @@index([creatorId])
+}
+
+model Tip {
+  id        String   @id @default(uuid())
+  senderId  String
+  creatorId String
+  sender    User     @relation("TipSender", fields: [senderId], references: [id], onDelete: Cascade)
+  creator   User     @relation("TipReceiver", fields: [creatorId], references: [id], onDelete: Cascade)
+  amount    Float
+  message   String?
+  postId    String?
+  post      Post?    @relation(fields: [postId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@index([senderId])
+  @@index([creatorId])
+  // Prevent duplicate PPV tip records for the same sender+post
+  @@unique([senderId, postId], name: "unique_ppv_tip", map: "tip_sender_post_unique")
+}
+
+
+model Like {
+  id        String   @id @default(uuid())
+  userId    String
+  postId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, postId])
+}
+
+model Notification {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        String   // "new_subscriber" | "new_tip" | "new_comment"
+  referenceId String?
+  message     String?
+  isRead      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([userId, isRead])
+}
+
+model Report {
+  id         String   @id @default(uuid())
+  reporterId String
+  reporter   User     @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetType String   // "post" | "user"
+  targetId   String
+  reason     String
+  status     String   @default("pending") // "pending" | "reviewed" | "resolved"
+  createdAt  DateTime @default(now())
+
+  @@index([reporterId])
+  @@index([targetType, targetId])
+}
+
+model Category {
+  id       String            @id @default(uuid())
+  name     String            @unique
+  creators CreatorCategory[]
+}
+
+model CreatorCategory {
+  id         String   @id @default(uuid())
+  creatorId  String
+  categoryId String
+  creator    User     @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([creatorId, categoryId])
+}
+model Payment {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount          Float
+  type            String   // "subscription" | "tip" | "ppv"
+  stripePaymentId String?
+  referenceId     String?  // postId for ppv, tipId for tip, etc.
+  status          String   @default("completed")
+  createdAt       DateTime @default(now())
+
+  @@index([userId, type, status])
+  @@index([stripePaymentId])
+  // Prevent duplicate payments for the same user+type+ref at DB level
+  @@unique([userId, type, referenceId], name: "unique_payment_reference", map: "payment_user_type_ref_unique")
+}
+
