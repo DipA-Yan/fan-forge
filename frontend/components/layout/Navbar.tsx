@@ -293,13 +293,15 @@ export default function Navbar({ isSidebarExpanded, isAuthenticated: isLayoutAut
               </>
             ) : null}
 
-            {/* Mobile menu toggle */}
-            <button
-              className="md:hidden p-2 rounded-lg hover:bg-accent transition-colors"
-              onClick={() => setMobileOpen(!mobileOpen)}
-            >
-              {mobileOpen ? <X size={18} /> : <Menu size={18} />}
-            </button>
+            {/* Mobile menu toggle — only show when there are nav links */}
+            {navLinks.length > 0 && (
+              <button
+                className="md:hidden p-2 rounded-lg hover:bg-accent transition-colors"
+                onClick={() => setMobileOpen(!mobileOpen)}
+              >
+                {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+              </button>
+            )}
           </div>
         </div>
       </div>

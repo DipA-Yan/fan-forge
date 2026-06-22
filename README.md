@@ -21,7 +21,7 @@ FanForge is a high-performance, premium creator economy platform where creators 
 
 ### **2. Cloning the Repo**
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/DipA-Yan/fan-forge.git
 cd fan-forge
 ```
 
